@@ -1,3 +1,4 @@
+
 trigger:
   - main
 
@@ -5,25 +6,52 @@ pool:
   name: Devops-linux-pool
 
 steps:
+  # 1. Checkout source code
   - checkout: self
 
+  # 2. Prepare SonarQube analysis
+  - task: SonarQubePrepare@8
+    displayName: 'Prepare SonarQube Analysis'
+    inputs:
+      SonarQube: 'sonar'
+      scannerMode: 'dotnet'
+      projectKey: 'chatapp-demo'
+      projectName: 'ChatApp Azure App Service'
+      extraProperties: |
+        sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml
+
+  # 3. Restore NuGet dependencies
   - script: dotnet restore ChatApp.slnx
     displayName: 'Restore NuGet dependencies'
 
+  # 4. Build application
   - script: dotnet build ChatApp.slnx --configuration Release --no-restore
     displayName: 'Build application'
 
+  # 5. Run automated tests and collect coverage
   - script: |
       dotnet test ChatApp.slnx \
         --configuration Release \
         --no-build \
         --logger "trx;LogFileName=chatapp-tests.trx" \
         --results-directory "$(Agent.TempDirectory)/TestResults" \
-        --collect:"XPlat Code Coverage"
+        --collect:"XPlat Code Coverage" \
+        -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover,cobertura
     displayName: 'Run tests and collect code coverage'
 
+  # 6. Publish code coverage to Azure DevOps
   - task: PublishCodeCoverageResults@2
     displayName: 'Publish code coverage'
     inputs:
       summaryFileLocation: '$(Agent.TempDirectory)/TestResults/**/coverage.cobertura.xml'
       failIfCoverageEmpty: true
+
+  # 7. Execute SonarQube analysis
+  - task: SonarQubeAnalyze@8
+    displayName: 'Run SonarQube Analysis'
+
+  # 8. Publish SonarQube Quality Gate result
+  - task: SonarQubePublish@8
+    displayName: 'Publish Quality Gate Result'
+    inputs:
+      pollingTimeoutSec: '300'
