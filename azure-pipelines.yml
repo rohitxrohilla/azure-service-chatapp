@@ -16,7 +16,7 @@ steps:
       SonarQube: 'sonar'
       scannerMode: 'dotnet'
       projectKey: 'chatapp-demo'
-      projectName: 'ChatApp Azure App Service'
+      projectName: 'ChatApp'
       extraProperties: |
         sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml
 
