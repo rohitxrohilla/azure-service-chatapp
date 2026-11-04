@@ -18,5 +18,12 @@ steps:
         --configuration Release \
         --no-build \
         --logger "trx;LogFileName=chatapp-tests.trx" \
-        --results-directory "$(Agent.TempDirectory)/TestResults"
-    displayName: 'Run automated tests'
+        --results-directory "$(Agent.TempDirectory)/TestResults" \
+        --collect:"XPlat Code Coverage"
+    displayName: 'Run tests and collect code coverage'
+
+  - task: PublishCodeCoverageResults@2
+    displayName: 'Publish code coverage'
+    inputs:
+      summaryFileLocation: '$(Agent.TempDirectory)/TestResults/**/coverage.cobertura.xml'
+      failIfCoverageEmpty: true
