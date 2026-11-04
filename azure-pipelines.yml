@@ -1,22 +1,22 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
-
 trigger:
-- main
+  - main
 
 pool:
   name: Devops-linux-pool
 
 steps:
-- script: |
-    echo "Checking .NET SDK..."
-    dotnet --info
+  - checkout: self
 
-    echo "Installed SDK versions:"
-    dotnet --list-sdks
+  - script: dotnet restore ChatApp.slnx
+    displayName: 'Restore NuGet dependencies'
 
-    echo "Installed runtimes:"
-    dotnet --list-runtimes
-  displayName: 'Verify .NET environment'
+  - script: dotnet build ChatApp.slnx --configuration Release --no-restore
+    displayName: 'Build application'
+
+  - script: |
+      dotnet test ChatApp.slnx \
+        --configuration Release \
+        --no-build \
+        --logger "trx;LogFileName=chatapp-tests.trx" \
+        --results-directory "$(Agent.TempDirectory)/TestResults"
+    displayName: 'Run automated tests'
